@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Production Tracker</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background: #f8f9fa; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .navbar-brand { font-weight: 700; letter-spacing: -0.5px; }
+    .nav-link { font-weight: 500; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 1px 8px rgba(0,0,0,.08); }
+    .card-header { border-radius: 12px 12px 0 0 !important; font-weight: 600; }
+    .step-indicator { font-size: 0.8rem; color: #6c757d; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .ingredient-table td { font-size: 0.9rem; }
+    .badge-sfg { background: #6f42c1; }
+    .badge-fg  { background: #0d6efd; }
+    .result-metric { background: #f0f7ff; border-radius: 8px; padding: 12px 16px; }
+    .result-metric .label { font-size: 0.78rem; color: #6c757d; text-transform: uppercase; letter-spacing: .4px; }
+    .result-metric .value { font-size: 1.3rem; font-weight: 700; color: #0d6efd; }
+    .shortfall-card { background: #fff5f5; border: 1px solid #f5c6cb; border-radius: 8px; padding: 12px; font-size: 0.88rem; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .spinner-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,.7); z-index: 9999; align-items: center; justify-content: center; }
+    .spinner-overlay.active { display: flex; }
+    input[type="date"] { max-width: 180px; }
+
+    .dash-table { font-size: 0.85rem; }
+    .dash-table th { white-space: nowrap; font-size: 0.72rem; text-transform: uppercase; letter-spacing: .4px; color: #6c757d; font-weight: 700; border-top: none; vertical-align: middle; }
+    .dash-table th.group-header { color: #495057; font-size: 0.68rem; text-align: center; border-bottom: none; background: #f8f9fa; }
+    .dash-table td { vertical-align: middle; }
+    .dash-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dash-table td.product-cell { min-width: 170px; }
+    .dash-yield-badge { display: inline-block; padding: .25em .55em; border-radius: 6px; font-weight: 700; font-size: .78rem; }
+    .dash-yield-badge.good { background: #e7f6ec; color: #1e7e34; }
+    .dash-yield-badge.bad { background: #fdecea; color: #c0392b; }
+  </style>
+</head>
+<body>
+
+<!-- Spinner -->
+<div class="spinner-overlay" id="spinnerOverlay">
+  <div class="text-center">
+    <div class="spinner-border text-primary" style="width:3rem;height:3rem" role="status"></div>
+    <div class="mt-2 fw-semibold text-muted" id="spinnerText">Processing…</div>
+  </div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+  <span class="navbar-brand">🌾 Production Tracker</span>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse" id="navMenu">
+    <ul class="navbar-nav ms-auto">
+      <li class="nav-item"><a class="nav-link active" href="#" onclick="switchTab('newProd')">New Production</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('productionDone')">Production Done</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('cutting')">Cutting/Ladoo Making</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('mapTeam')">MAP Team</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('extraMaterial')">Extra Material</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('dashboard')">Dashboard</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container py-4" id="mainContainer" style="max-width:680px">
+
+  <!-- ════════════════════════════════════════════════════
+       TAB 1: NEW PRODUCTION
+       Step 1 → Select product
+       Step 2 → Review recipe & enter expected output
+       Step 3 → Success
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-newProd" class="section active">
+
+    <!-- Step 1: Select Product -->
+    <div id="np-step1" class="step-pane">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <div class="step-indicator">Step 1 of 2</div>
+          New Production — Select Product
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-semibold">Product Name</label>
+          <select class="form-select" id="np-productSelect" onchange="onNpProductChange()">
+            <option value="">Loading products…</option>
+          </select>
+          <div id="np-productBadge" class="mt-2"></div>
+          <div class="mt-4 d-grid">
+            <button class="btn btn-primary btn-lg" onclick="npGoToStep2()" id="np-step1Btn" disabled>
+              View Recipe & Set Output →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Recipe + Expected Output -->
+    <div id="np-step2" class="step-pane" style="display:none">
+      <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+          <div class="step-indicator">Step 2 of 2</div>
+          <span id="np-step2Title">Recipe Details</span>
+        </div>
+        <div class="card-body">
+
+          <!-- Missing-rate warning -->
+          <div id="np-missingRateWarning" class="alert alert-warning py-2 px-3 mb-3" style="display:none; font-size:0.88rem"></div>
+
+          <!-- Recipe table -->
+          <h6 class="text-muted mb-2">Recipe Ingredients</h6>
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered ingredient-table mb-0">
+              <thead class="table-light">
+                <tr><th>Ingredient</th><th>Qty / Kg Output</th><th>UOM</th><th id="np-rmColHeader">RM Required</th></tr>
+              </thead>
+              <tbody id="np-recipeBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Expected Output -->
+          <label class="form-label fw-semibold">Expected Output (Kg)</label>
+          <input type="number" class="form-control form-control-lg" id="np-expectedOutput"
+                 placeholder="e.g. 100" min="0.1" step="0.1"
+                 oninput="updateRMRequired()" />
+          <div class="form-text">Recipe quantities above will scale automatically.</div>
+
+          <!-- Rework Used (FG only) -->
+          <div id="np-reworkBlock" style="display:none">
+            <label class="form-label fw-semibold mt-3">
+              Rework Used (Kg)
+              <span class="text-muted fw-normal fs-6" id="np-reworkBalance"></span>
+            </label>
+            <input type="number" class="form-control" id="np-reworkUsed"
+                   placeholder="0 if no rework used" min="0" step="0.1" value="0"
+                   oninput="updateRMRequired()" />
+            <div class="form-text">Rework mixed into this batch before processing. Pre-filled with the available rework balance - RM will only be requested for the remaining fresh portion. Adjust or set to 0 if you don't want to use it.</div>
+
+            <div class="result-metric mt-3">
+              <div class="label">RM to Issue For</div>
+              <div class="value" id="np-freshOutputDisplay">— Kg</div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-outline-secondary" onclick="npGoToStep1()">← Back</button>
+            <button class="btn btn-success flex-grow-1 btn-lg" onclick="submitNewProduction()">
+              Submit Production Entry ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Success -->
+    <div id="np-step3" class="step-pane" style="display:none">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">✅ Production Entry Submitted</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="np-successMetrics"></div>
+          <p class="text-muted mb-4">The production entry has been recorded. Use <strong>Production Done</strong> once the batch is made.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-primary" id="np-rmRequestBtn" onclick="sendRMRequestFromUI()">📧 Send RM Request to Store</button>
+            <button class="btn btn-primary" onclick="resetTab('newProd')">Start Another Production</button>
+          </div>
+          <div id="np-rmRequestStatus" class="form-text mt-2"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-newProd -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TAB 2: PRODUCTION DONE
+       Step 1 → Select batch awaiting production
+       Step 2 → SFG: enter Actual Output (Kg). FG: just confirm, no weight.
+       Step 3 → Success
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-productionDone" class="section">
+
+    <!-- Step 1: Select Batch -->
+    <div id="pd-step1" class="step-pane">
+      <div class="card">
+        <div class="card-header bg-warning text-dark">
+          <div class="step-indicator">Step 1 of 2</div>
+          Production Done — Select Batch
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-semibold">Awaiting Production</label>
+          <select class="form-select" id="pd-prodSelect" onchange="onPdProdChange()">
+            <option value="">Loading…</option>
+          </select>
+          <div id="pd-selectedInfo" class="mt-3 text-muted"></div>
+          <div class="mt-4 d-grid">
+            <button class="btn btn-warning btn-lg text-dark" onclick="pdGoToStep2()" id="pd-step1Btn" disabled>
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: SFG weight, or FG confirm -->
+    <div id="pd-step2" class="step-pane" style="display:none">
+      <div class="card">
+        <div class="card-header bg-warning text-dark">
+          <div class="step-indicator">Step 2 of 2</div>
+          <span id="pd-step2Title">Confirm Production Done</span>
+        </div>
+        <div class="card-body">
+          <div class="mb-3 p-3 bg-light rounded">
+            <div class="row">
+              <div class="col-6">
+                <div class="text-muted small">Product</div>
+                <div class="fw-semibold" id="pd-productDisplay"></div>
+              </div>
+              <div class="col-6">
+                <div class="text-muted small">Expected Output</div>
+                <div class="fw-semibold" id="pd-expectedDisplay"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SFG only: Actual Output -->
+          <div id="pd-sfgWeightBlock" style="display:none">
+            <label class="form-label fw-semibold">Actual Output (Kg)</label>
+            <input type="number" class="form-control form-control-lg" id="pd-actualOutput"
+                   placeholder="Enter actual Kg produced" min="0.1" step="0.1"
+                   oninput="updatePdVarianceDisplay()" />
+            <div id="pd-varianceDisplay" class="mt-2"></div>
+          </div>
+
+          <!-- FG only: informational, no weight captured here -->
+          <div id="pd-fgInfoBlock" style="display:none">
+            <p class="text-muted">No weight is captured here — the batch is just marked as produced (cooked/set). Actual weight is recorded later at MAP when trays are weighed.</p>
+          </div>
+
+          <label class="form-label fw-semibold mt-3">Batch Date</label>
+          <input type="date" class="form-control" id="pd-batchDate" required />
+          <div class="form-text">The date the batch was actually made. Sets the batch number's Julian day and the record's date.</div>
+
+          <label class="form-label fw-semibold mt-3">Number of People Employed</label>
+          <input type="number" class="form-control" id="pd-peopleEmployed" placeholder="e.g. 4" min="0" step="1" />
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-outline-secondary" onclick="pdGoToStep1()">← Back</button>
+            <button class="btn btn-warning flex-grow-1 btn-lg text-dark" onclick="submitProductionDone()" id="pd-submitBtn">
+              Mark Production Done ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Success -->
+    <div id="pd-step3" class="step-pane" style="display:none">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">✅ Production Done</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="pd-successMetrics"></div>
+          <p class="text-muted mb-4" id="pd-successNote"></p>
+          <button class="btn btn-warning text-dark" onclick="resetTab('productionDone')">Record Another</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-productionDone -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TAB 3: CUTTING / LADOO MAKING
+       Step 1 → Select batch awaiting cutting
+       Step 2 → Enter Cutting Wastage, send to MAP
+       Step 3 → Success
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-cutting" class="section">
+
+    <!-- Step 1: Select Batch -->
+    <div id="cl-step1" class="step-pane">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <div class="step-indicator">Step 1 of 2</div>
+          Cutting/Ladoo Making — Select Batch
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-semibold">Awaiting Cutting</label>
+          <select class="form-select" id="cl-batchSelect" onchange="onClBatchChange()">
+            <option value="">Loading…</option>
+          </select>
+          <div id="cl-selectedInfo" class="mt-3 text-muted"></div>
+          <div class="mt-4 d-grid">
+            <button class="btn btn-info text-white btn-lg" onclick="clGoToStep2()" id="cl-step1Btn" disabled>
+              Enter Cutting Wastage →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Cutting Wastage -->
+    <div id="cl-step2" class="step-pane" style="display:none">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <div class="step-indicator">Step 2 of 2</div>
+          Record Cutting Wastage
+        </div>
+        <div class="card-body">
+          <div class="mb-3 p-3 bg-light rounded">
+            <div class="text-muted small">Batch</div>
+            <div class="fw-semibold" id="cl-batchDisplay"></div>
+          </div>
+
+          <label class="form-label fw-semibold">Cutting Wastage (Kg)</label>
+          <input type="number" class="form-control" id="cl-cuttingWastage"
+                 placeholder="e.g. 2.5" min="0" step="0.1" />
+          <div class="form-text">Material lost during cutting/ladoo making. Goes to the Rework Ledger as reusable stock.</div>
+
+          <label class="form-label fw-semibold mt-3">Number of People Employed</label>
+          <input type="number" class="form-control" id="cl-peopleEmployed" placeholder="e.g. 3" min="0" step="1" />
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-outline-secondary" onclick="clGoToStep1()">← Back</button>
+            <button class="btn btn-info text-white flex-grow-1 btn-lg" onclick="submitCuttingWastageForm()">
+              Sent to MAP Team ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Success -->
+    <div id="cl-step3" class="step-pane" style="display:none">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">✅ Sent to MAP Team</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="cl-successMetrics"></div>
+          <p class="text-muted mb-4">The MAP team has been emailed. They'll record MAP Trays Packed to complete the batch.</p>
+          <button class="btn btn-info text-white" onclick="resetTab('cutting')">Record Another</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-cutting -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TAB 4: MAP TEAM
+       Step 1 → Select batch waiting at MAP
+       Step 2 → Enter MAP Trays Packed (single step, no Trays Received)
+       Step 3 → Success
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-mapTeam" class="section">
+
+    <!-- Step 1: Select Batch -->
+    <div id="map-step1" class="step-pane">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <div class="step-indicator">Step 1 of 2</div>
+          MAP Team — Select Batch
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-semibold">Waiting at MAP</label>
+          <select class="form-select" id="map-batchSelect" onchange="onMapBatchChange()">
+            <option value="">Loading…</option>
+          </select>
+          <div class="form-text">Batches sent by the cutting team.</div>
+
+          <div id="map-selectedInfo" class="mt-3 text-muted"></div>
+          <div class="mt-4 d-grid">
+            <button class="btn btn-primary btn-lg" onclick="mapGoToStep2()" id="map-step1Btn" disabled>
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: MAP Trays Packed -->
+    <div id="map-step2" class="step-pane" style="display:none">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <div class="step-indicator">Step 2 of 2</div>
+          MAP Trays Packed
+        </div>
+        <div class="card-body">
+          <div class="mb-3 p-3 bg-light rounded">
+            <div class="text-muted small">Batch</div>
+            <div class="fw-semibold" id="map-batchDisplay"></div>
+          </div>
+
+          <label class="form-label fw-semibold">MAP Trays Packed</label>
+          <input type="number" class="form-control form-control-lg" id="map-traysPacked"
+                 placeholder="Number of trays" min="1" step="1" />
+          <div class="form-text">Final Output and Packed FG Cost are calculated from this automatically (MAP Trays × fixed MAP Tray Weight for this product).</div>
+
+          <label class="form-label fw-semibold mt-3">Number of People Employed</label>
+          <input type="number" class="form-control" id="map-peopleEmployed" placeholder="e.g. 3" min="0" step="1" />
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-outline-secondary" onclick="mapGoToStep1()">← Back</button>
+            <button class="btn btn-primary flex-grow-1 btn-lg" onclick="submitMapStage()" id="map-submitBtn">
+              Batch Completed ✓
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Success -->
+    <div id="map-step3" class="step-pane" style="display:none">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">✅ Done</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="map-successMetrics"></div>
+          <button class="btn btn-primary" onclick="resetTab('mapTeam')">Record Another</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-mapTeam -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TAB: EXTRA MATERIAL
+       Step 1 → Select an open FG batch + RM ingredient, Qty, Reason
+       Step 2 → Success, with Send Request to Store button
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-extraMaterial" class="section">
+
+    <!-- Step 1: Request Form -->
+    <div id="em-step1" class="step-pane">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <div class="step-indicator">Extra Material Request</div>
+          Ask for material beyond the recipe
+        </div>
+        <div class="card-body">
+          <p class="text-muted">Use this when a batch needs more of an ingredient than the recipe/RM issuance calculated. Every request needs a reason, so we can see why we're deviating from the planned process.</p>
+
+          <label class="form-label fw-semibold">Batch</label>
+          <select class="form-select" id="em-batchSelect" onchange="onEmBatchChange()">
+            <option value="">Loading…</option>
+          </select>
+          <div class="form-text">Any open FG batch (not yet Completed).</div>
+
+          <label class="form-label fw-semibold mt-3">Materials</label>
+          <div class="form-text mt-0 mb-2">Add one line per material. Each needs its own reason, so every deviation is captured separately.</div>
+          <div id="em-lines"></div>
+          <button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="addEmLine()">+ Add another material</button>
+
+          <div class="mt-4 d-grid">
+            <button class="btn btn-primary btn-lg" onclick="submitExtraMaterial()" id="em-submitBtn">
+              Submit Request
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Success -->
+    <div id="em-step2" class="step-pane" style="display:none">
+      <div class="card border-success">
+        <div class="card-header bg-success text-white">✅ Request Logged</div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="em-successMetrics"></div>
+          <p class="text-muted mb-4">Logged in Extra Material Requests. This batch's cost will update once the store confirms it's been issued.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-primary" id="em-sendRequestBtn" onclick="sendExtraMaterialEmailFromUI()">📧 Send Request to Store</button>
+            <button class="btn btn-primary" onclick="resetTab('extraMaterial')">Log Another Request</button>
+          </div>
+          <div id="em-sendRequestStatus" class="form-text mt-2"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-extraMaterial -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TAB 5: DASHBOARD (read-only)
+  ═══════════════════════════════════════════════════════ -->
+  <div id="tab-dashboard" class="section">
+
+    <div class="card mb-3">
+      <div class="card-header bg-dark text-white">Filter</div>
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-auto">
+            <label class="form-label fw-semibold mb-1">From</label>
+            <input type="date" class="form-control" id="dash-fromDate" />
+          </div>
+          <div class="col-auto">
+            <label class="form-label fw-semibold mb-1">To</label>
+            <input type="date" class="form-control" id="dash-toDate" />
+          </div>
+          <div class="col-auto">
+            <button class="btn btn-dark" onclick="loadDashboard()">Apply Filter</button>
+          </div>
+        </div>
+        <div class="form-text mt-1">Date range applies to SFG/FG Production below. Rework on Floor and the Pipeline always show current state.</div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-primary text-white">SFG Production</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-sfgTable">
+            <thead><tr>
+              <th>Date</th><th>Batch No</th><th>Product</th><th>Expected</th><th>Actual</th>
+              <th>Yield %</th><th>Cost/Kg</th><th>Total Cost</th><th>People</th><th>Balance</th>
+            </tr></thead>
+            <tbody><tr><td colspan="10" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-primary text-white">FG Production (Completed)</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-fgTable">
+            <thead>
+              <tr>
+                <th class="group-header" colspan="3"></th>
+                <th class="group-header" colspan="5">Cost (₹) — locked at RM issuance</th>
+                <th class="group-header" colspan="1"></th>
+                <th class="group-header" colspan="3">Production/Cutting</th>
+                <th class="group-header" colspan="3">MAP</th>
+                <th class="group-header" colspan="2"></th>
+              </tr>
+              <tr>
+                <th>Date</th><th>Batch No</th><th>Product</th>
+                <th>RM Cost</th><th>SFG Cost</th><th>Rework Cost</th><th>Total Cost</th><th>Cost/Kg</th>
+                <th>Extra Material Cost</th>
+                <th>People (Prod)</th><th>Cutting Wastage</th><th>People (Cutting)</th>
+                <th>MAP Trays Packed</th><th>Final Output</th><th>People (MAP)</th>
+                <th>Packed FG Cost</th><th>Yield %</th>
+              </tr>
+            </thead>
+            <tbody><tr><td colspan="16" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-warning text-dark">Rework Left on Floor</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-reworkTable">
+            <thead><tr>
+              <th>Product</th><th>Current Balance (Kg)</th><th>Last Movement</th><th>Days Since</th>
+            </tr></thead>
+            <tbody><tr><td colspan="4" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-header bg-secondary text-white">Awaiting Production</div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-wipProductionTable">
+                <thead><tr><th>Type</th><th>Date</th><th>Product</th><th>Expected</th><th>Days</th></tr></thead>
+                <tbody><tr><td colspan="5" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-header bg-secondary text-white">Awaiting Cutting</div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-wipCuttingTable">
+                <thead><tr><th>Batch No</th><th>Product</th><th>Days</th></tr></thead>
+                <tbody><tr><td colspan="3" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-header bg-secondary text-white">At MAP</div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped table-hover dash-table mb-0" id="dash-wipMapTable">
+                <thead><tr><th>Batch No</th><th>Product</th><th>Cutting Wastage</th><th>Days</th></tr></thead>
+                <tbody><tr><td colspan="4" class="text-center text-muted py-3">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-dashboard -->
+
+</div><!-- /container -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script>
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const state = {
+  products: [],
+  np: { selectedProduct: null, recipe: null, prodRow: null, sheetType: null, rmRequestId: null },
+  pd: { selectedProd: null },
+  cl: { selectedBatch: null },
+  map: { selectedBatch: null },
+  em: { selectedBatch: null, requestId: null, rmNames: [] }
+};
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+window.onload = function() {
+  loadProducts();
+  loadAwaitingProductionDone();
+  loadAwaitingCutting();
+  loadMapQueue();
+  loadRMNames();
+};
+
+function loadProducts() {
+  google.script.run
+    .withSuccessHandler(function(products) {
+      state.products = products;
+      const sel = document.getElementById('np-productSelect');
+      sel.innerHTML = '<option value="">-- Select a product --</option>';
+
+      // Products already come SFG-first from the server — group them visually
+      const groups = {};
+      products.forEach(function(p) {
+        const key = p.type === 'SFG' ? 'SFG' : 'FG';
+        if (!groups[key]) {
+          groups[key] = document.createElement('optgroup');
+          groups[key].label = key;
+          sel.appendChild(groups[key]);
+        }
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.dataset.type = p.type;
+        opt.textContent = p.name;
+        groups[key].appendChild(opt);
+      });
+    })
+    .withFailureHandler(handleError)
+    .getProducts();
+}
+
+function loadAwaitingProductionDone() {
+  google.script.run
+    .withSuccessHandler(function(prods) {
+      const sel = document.getElementById('pd-prodSelect');
+      sel.innerHTML = '<option value="">-- Select production --</option>';
+      if (!prods || prods.length === 0) {
+        sel.innerHTML = '<option value="">Nothing awaiting production</option>';
+        return;
+      }
+      prods.forEach(function(p) {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(p);
+        opt.textContent = (p.date || '') + ' | ' + p.productName + ' | ' + p.expectedOutput + ' Kg (' + p.type + ')';
+        sel.appendChild(opt);
+      });
+    })
+    .withFailureHandler(handleError)
+    .getAwaitingProductionDone();
+}
+
+function loadAwaitingCutting() {
+  google.script.run
+    .withSuccessHandler(function(batches) {
+      const sel = document.getElementById('cl-batchSelect');
+      sel.innerHTML = '<option value="">-- Select batch --</option>';
+      if (!batches || batches.length === 0) {
+        sel.innerHTML = '<option value="">Nothing awaiting cutting</option>';
+        return;
+      }
+      batches.forEach(function(b) {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(b);
+        opt.textContent = (b.date || '') + ' | ' + b.batchNo + ' | ' + b.productName;
+        sel.appendChild(opt);
+      });
+    })
+    .withFailureHandler(handleError)
+    .getAwaitingCutting();
+}
+
+function loadMapQueue() {
+  google.script.run
+    .withSuccessHandler(function(batches) {
+      const sel = document.getElementById('map-batchSelect');
+      batches = batches || [];
+      if (!batches.length) {
+        sel.innerHTML = '<option value="">Nothing waiting at MAP</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">-- Select batch --</option>';
+      batches.forEach(function(b) {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(b);
+        opt.textContent = (b.date || '') + ' | ' + b.batchNo + ' | ' + b.productName;
+        sel.appendChild(opt);
+      });
+    })
+    .withFailureHandler(handleError)
+    .getMapQueue();
+}
+
+function loadOpenFGBatches() {
+  google.script.run
+    .withSuccessHandler(function(batches) {
+      const sel = document.getElementById('em-batchSelect');
+      batches = batches || [];
+      if (!batches.length) {
+        sel.innerHTML = '<option value="">No open FG batches</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">-- Select batch --</option>';
+      batches.forEach(function(b) {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(b);
+        opt.textContent = (b.date || '') + ' | ' + (b.batchNo || '(pending)') + ' | ' + b.productName + ' | ' + b.status;
+        sel.appendChild(opt);
+      });
+    })
+    .withFailureHandler(handleError)
+    .getOpenFGBatches();
+}
+
+function loadRMNames() {
+  google.script.run
+    .withSuccessHandler(function(names) {
+      state.em.rmNames = names || [];
+      resetEmLines();
+    })
+    .withFailureHandler(handleError)
+    .getRMNames();
+}
+
+// Builds the RM <option> list shared by every material line.
+function emRmOptions() {
+  return ['<option value="">-- Select ingredient --</option>']
+    .concat(state.em.rmNames.map(function(n) {
+      return '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>';
+    })).join('');
+}
+
+// One material line: RM select + Qty + Reason + remove button.
+function emLineHtml() {
+  return '<div class="em-line border rounded p-2 mb-2">' +
+      '<div class="row g-2 align-items-center">' +
+        '<div class="col-12 col-sm-5"><select class="form-select form-select-sm em-rm">' + emRmOptions() + '</select></div>' +
+        '<div class="col-5 col-sm-3"><input type="number" class="form-control form-control-sm em-qty" placeholder="Qty" min="0.001" step="0.001" /></div>' +
+        '<div class="col-6 col-sm-3"><input type="text" class="form-control form-control-sm em-reason" placeholder="Reason" /></div>' +
+        '<div class="col-1 d-grid"><button type="button" class="btn btn-sm btn-outline-danger em-removeBtn" title="Remove" onclick="removeEmLine(this)">&times;</button></div>' +
+      '</div>' +
+    '</div>';
+}
+
+function addEmLine() {
+  document.getElementById('em-lines').insertAdjacentHTML('beforeend', emLineHtml());
+}
+
+function removeEmLine(btn) {
+  const lines = document.querySelectorAll('#em-lines .em-line');
+  if (lines.length <= 1) {
+    // Keep at least one line — just clear it rather than removing.
+    const only = lines[0];
+    only.querySelector('.em-rm').value = '';
+    only.querySelector('.em-qty').value = '';
+    only.querySelector('.em-reason').value = '';
+    return;
+  }
+  btn.closest('.em-line').remove();
+}
+
+function resetEmLines() {
+  document.getElementById('em-lines').innerHTML = emLineHtml();
+}
+
+// ═══════════════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('mainContainer').style.maxWidth = (tab === 'dashboard') ? '1200px' : '680px';
+  if (tab === 'productionDone') loadAwaitingProductionDone();
+  else if (tab === 'cutting') loadAwaitingCutting();
+  else if (tab === 'mapTeam') loadMapQueue();
+  else if (tab === 'extraMaterial') loadOpenFGBatches();
+  else if (tab === 'dashboard') loadDashboard();
+}
+
+function resetTab(tab) {
+  if (tab === 'newProd') {
+    state.np = { selectedProduct: null, recipe: null, prodRow: null, sheetType: null };
+    document.getElementById('np-productSelect').value = '';
+    document.getElementById('np-productBadge').innerHTML = '';
+    document.getElementById('np-step1Btn').disabled = true;
+    document.getElementById('np-expectedOutput').value = '';
+    showPaneInTab('np', 1);
+  } else if (tab === 'productionDone') {
+    loadAwaitingProductionDone();
+    document.getElementById('pd-prodSelect').value = '';
+    document.getElementById('pd-selectedInfo').innerHTML = '';
+    document.getElementById('pd-step1Btn').disabled = true;
+    showPaneInTab('pd', 1);
+  } else if (tab === 'cutting') {
+    loadAwaitingCutting();
+    document.getElementById('cl-batchSelect').value = '';
+    document.getElementById('cl-selectedInfo').innerHTML = '';
+    document.getElementById('cl-step1Btn').disabled = true;
+    showPaneInTab('cl', 1);
+  } else if (tab === 'mapTeam') {
+    loadMapQueue();
+    state.map.selectedBatch = null;
+    document.getElementById('map-batchSelect').value = '';
+    document.getElementById('map-selectedInfo').innerHTML = '';
+    document.getElementById('map-step1Btn').disabled = true;
+    showPaneInTab('map', 1);
+  } else if (tab === 'extraMaterial') {
+    loadOpenFGBatches();
+    state.em = { selectedBatch: null, requestId: null, rmNames: state.em.rmNames || [] };
+    document.getElementById('em-batchSelect').value = '';
+    resetEmLines();
+    showPaneInTab('em', 1);
+  }
+}
+
+function showPaneInTab(prefix, stepNum) {
+  document.querySelectorAll('.step-pane[id^="' + prefix + '-step"]').forEach(p => p.style.display = 'none');
+  const el = document.getElementById(prefix + '-step' + stepNum);
+  if (el) el.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════════
+// NEW PRODUCTION
+// ═══════════════════════════════════════════════════════════
+function onNpProductChange() {
+  const sel = document.getElementById('np-productSelect');
+  const name = sel.value;
+  const btn = document.getElementById('np-step1Btn');
+  const badge = document.getElementById('np-productBadge');
+
+  if (!name) { btn.disabled = true; badge.innerHTML = ''; return; }
+
+  const opt = sel.options[sel.selectedIndex];
+  const type = opt.dataset.type || 'FG';
+  state.np.selectedProduct = { name: name, type: type };
+
+  badge.innerHTML = '<span class="badge ' + (type === 'SFG' ? 'badge-sfg' : 'badge-fg') + '">' + type + '</span>';
+  btn.disabled = false;
+}
+
+function npGoToStep2() {
+  if (!state.np.selectedProduct) return;
+  showSpinner('Loading recipe…');
+
+  google.script.run
+    .withSuccessHandler(function(recipe) {
+      hideSpinner();
+      if (!recipe) { showErrorAlert('Recipe not found for this product.'); return; }
+
+      state.np.recipe = recipe;
+      document.getElementById('np-step2Title').textContent = recipe.productName + ' — ' + recipe.type;
+
+      // Render ingredient table (RM Required column = qty × fresh output)
+      const tbody = document.getElementById('np-recipeBody');
+      tbody.innerHTML = '';
+      recipe.ingredients.forEach(function(ing, idx) {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + escHtml(ing.name) + '</td>' +
+          '<td>' + ing.qty + '</td>' +
+          '<td>' + escHtml(ing.uom) + '</td>' +
+          '<td id="np-rmReq-' + idx + '" data-qty="' + ing.qty + '" data-uom="' + escHtml(ing.uom) + '">—</td>';
+        tbody.appendChild(tr);
+      });
+
+      // Warn if any ingredient has no cost source (name mismatch between
+      // Receipes and Rate Master, or an unset-up SFG) — this used to fail
+      // silently as ₹0 cost.
+      const warning = document.getElementById('np-missingRateWarning');
+      if (recipe.missingRates && recipe.missingRates.length > 0) {
+        warning.style.display = 'block';
+        warning.innerHTML = '⚠️ No cost source found for: <strong>' + recipe.missingRates.map(escHtml).join(', ') +
+          '</strong>. These will cost ₹0 until fixed in Receipes/Rate Master.';
+      } else {
+        warning.style.display = 'none';
+        warning.innerHTML = '';
+      }
+
+      // Rework Used only applies to FG products — pre-fill with whatever's
+      // currently available so leftover rework gets suggested for reuse.
+      const reworkBlock = document.getElementById('np-reworkBlock');
+      document.getElementById('np-reworkUsed').value = '0';
+      if (recipe.type === 'FG') {
+        reworkBlock.style.display = 'block';
+        google.script.run
+          .withSuccessHandler(function(balance) {
+            document.getElementById('np-reworkBalance').textContent =
+              balance > 0 ? ' (Available: ' + balance.toFixed(2) + ' Kg)' : ' (No rework stock)';
+            if (balance > 0) {
+              document.getElementById('np-reworkUsed').value = balance.toFixed(2);
+              updateRMRequired();
+            }
+          })
+          .withFailureHandler(function() {})
+          .getReworkStock(recipe.productName);
+      } else {
+        reworkBlock.style.display = 'none';
+      }
+
+      showPaneInTab('np', 2);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .getRecipeDetails(state.np.selectedProduct.name);
+}
+
+function npGoToStep1() {
+  showPaneInTab('np', 1);
+}
+
+function updateRMRequired() {
+  const expected = parseFloat(document.getElementById('np-expectedOutput').value) || 0;
+  const reworkUsed = parseFloat(document.getElementById('np-reworkUsed').value) || 0;
+  const freshOutput = Math.max(expected - reworkUsed, 0);
+
+  const freshOutputDisplay = document.getElementById('np-freshOutputDisplay');
+  if (freshOutputDisplay) {
+    freshOutputDisplay.textContent = expected > 0 ? freshOutput.toFixed(2) + ' Kg' : '— Kg';
+  }
+
+  document.querySelectorAll('[id^="np-rmReq-"]').forEach(function(cell) {
+    const qty = parseFloat(cell.dataset.qty) || 0;
+    const uom = cell.dataset.uom;
+    if (uom && uom.toLowerCase() === 'pcs') {
+      cell.textContent = freshOutput > 0 ? Math.round(qty * freshOutput) + ' pcs' : '—';
+    } else if (freshOutput > 0) {
+      cell.textContent = (qty * freshOutput).toFixed(3) + ' Kg';
+    } else {
+      cell.textContent = '—';
+    }
+  });
+}
+
+function submitNewProduction() {
+  const expected = parseFloat(document.getElementById('np-expectedOutput').value);
+  if (!expected || expected <= 0) {
+    alert('Please enter a valid Expected Output (> 0).');
+    return;
+  }
+  const reworkUsed = parseFloat(document.getElementById('np-reworkUsed').value) || 0;
+
+  showSpinner('Submitting production entry…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) {
+        if (result.stockError) {
+          showStockError(result.stockError, 'Expected Output');
+        } else {
+          showErrorAlert(result.error || 'Submission failed.');
+        }
+        return;
+      }
+
+      state.np.prodRow = result.row;
+      state.np.sheetType = result.sheetType;
+      state.np.rmRequestId = result.rmRequestId;
+      const metrics = document.getElementById('np-successMetrics');
+      metrics.innerHTML =
+        metricCard('Product', result.productName) +
+        metricCard('Type', result.type) +
+        metricCard('Expected Output', result.expectedOutput + ' Kg') +
+        (result.reworkUsed > 0 ? metricCard('Rework Used', result.reworkUsed + ' Kg') : '') +
+        (result.costPerKg !== null && result.costPerKg !== undefined ? metricCard('Cost/Kg (locked)', '₹' + result.costPerKg.toFixed(2)) : '');
+
+      // Fresh RM-request button state for this new entry. The RM
+      // requirement is already logged in RM Outward and Costing at this
+      // point (Status = Requested) — this button only sends the email.
+      const rmBtn = document.getElementById('np-rmRequestBtn');
+      const status = document.getElementById('np-rmRequestStatus');
+      if (result.rmRequestId) {
+        rmBtn.disabled = false;
+        rmBtn.textContent = '📧 Send RM Request to Store';
+        status.className = 'form-text mt-2 text-muted';
+        status.textContent = 'Logged in RM Outward and Costing (' + result.rmItemCount + ' items, Request ID: ' + result.rmRequestId + ').';
+      } else {
+        rmBtn.disabled = true;
+        rmBtn.textContent = '📧 Send RM Request to Store';
+        status.className = 'form-text mt-2 text-muted';
+        status.textContent = 'No RM items to request for this product.';
+      }
+
+      showPaneInTab('np', 3);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .submitProductionEntry(state.np.selectedProduct.name, expected, reworkUsed);
+}
+
+function sendRMRequestFromUI() {
+  const btn = document.getElementById('np-rmRequestBtn');
+  const status = document.getElementById('np-rmRequestStatus');
+  btn.disabled = true;
+  showSpinner('Sending RM request…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) {
+        btn.disabled = false;
+        status.className = 'form-text mt-2 text-danger';
+        status.textContent = 'Failed: ' + (result.error || 'unknown error');
+        return;
+      }
+      btn.textContent = '✓ RM Request Sent';
+      status.className = 'form-text mt-2 text-success';
+      status.textContent = 'Emailed ' + result.to + ' (' + result.itemCount + ' items). Request ID: ' + result.requestId;
+    })
+    .withFailureHandler(function(err) { hideSpinner(); btn.disabled = false; handleError(err); })
+    .sendRMRequestEmail(state.np.rmRequestId);
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRODUCTION DONE
+// ═══════════════════════════════════════════════════════════
+function onPdProdChange() {
+  const sel = document.getElementById('pd-prodSelect');
+  const btn = document.getElementById('pd-step1Btn');
+  const info = document.getElementById('pd-selectedInfo');
+
+  if (!sel.value) { btn.disabled = true; info.innerHTML = ''; return; }
+
+  const prod = JSON.parse(sel.value);
+  state.pd.selectedProd = prod;
+  btn.disabled = false;
+  info.innerHTML =
+    '<span class="badge bg-secondary">' + prod.type + '</span> &nbsp;' +
+    prod.productName + ' &bull; Expected: <strong>' + prod.expectedOutput + ' Kg</strong>' +
+    (prod.reworkUsed > 0 ? ' &bull; Rework Used: <strong>' + prod.reworkUsed + ' Kg</strong>' : '');
+}
+
+function pdGoToStep2() {
+  if (!state.pd.selectedProd) return;
+  const prod = state.pd.selectedProd;
+  document.getElementById('pd-productDisplay').textContent = prod.productName;
+  document.getElementById('pd-expectedDisplay').textContent = prod.expectedOutput + ' Kg' +
+    (prod.reworkUsed > 0 ? ' (' + prod.reworkUsed + ' Kg from rework)' : '');
+  document.getElementById('pd-batchDate').value = '';
+
+  const isSFG = prod.sheetType === 'SFG';
+  document.getElementById('pd-sfgWeightBlock').style.display = isSFG ? 'block' : 'none';
+  document.getElementById('pd-fgInfoBlock').style.display = isSFG ? 'none' : 'block';
+  document.getElementById('pd-step2Title').textContent = isSFG ? 'Enter Actual Output' : 'Confirm Production Done';
+  document.getElementById('pd-submitBtn').textContent = isSFG ? 'Record Actual Output ✓' : 'Mark Production Done ✓';
+  document.getElementById('pd-actualOutput').value = '';
+  document.getElementById('pd-varianceDisplay').innerHTML = '';
+  document.getElementById('pd-peopleEmployed').value = '';
+
+  showPaneInTab('pd', 2);
+}
+
+function pdGoToStep1() {
+  showPaneInTab('pd', 1);
+}
+
+function updatePdVarianceDisplay() {
+  const actual = parseFloat(document.getElementById('pd-actualOutput').value) || 0;
+  const prod = state.pd.selectedProd;
+  const expected = prod ? prod.expectedOutput : 0;
+  const el = document.getElementById('pd-varianceDisplay');
+  if (!actual || !expected) { el.innerHTML = ''; return; }
+
+  const variance = ((actual - expected) / expected * 100).toFixed(1);
+  const cls = Math.abs(variance) > 20 ? 'text-danger fw-semibold' : 'text-success';
+  el.innerHTML = '<small class="' + cls + '">Variance: ' + (variance > 0 ? '+' : '') + variance + '% from expected</small>';
+}
+
+function submitProductionDone() {
+  const prod = state.pd.selectedProd;
+  const isSFG = prod.sheetType === 'SFG';
+  let actual = null;
+
+  if (isSFG) {
+    actual = parseFloat(document.getElementById('pd-actualOutput').value);
+    if (!actual || actual <= 0) { alert('Enter a valid Actual Output.'); return; }
+
+    const variance = Math.abs((actual - prod.expectedOutput) / prod.expectedOutput);
+    if (variance > 0.20) {
+      if (!confirm('Actual Output varies by ' + (variance * 100).toFixed(1) + '% from expected. Continue?')) return;
+    }
+  }
+
+  const batchDate = document.getElementById('pd-batchDate').value;
+  if (!batchDate) { alert('Please select the Batch Date.'); return; }
+
+  const peopleEmployed = parseInt(document.getElementById('pd-peopleEmployed').value) || 0;
+
+  showSpinner('Recording…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) {
+        if (result.stockError) {
+          showStockError(result.stockError, 'Production Done');
+        } else {
+          showErrorAlert(result.error || 'Submission failed.');
+        }
+        return;
+      }
+
+      const metrics = document.getElementById('pd-successMetrics');
+      if (isSFG) {
+        metrics.innerHTML =
+          metricCard('Batch No', result.batchNo) +
+          metricCard('Product', result.productName) +
+          metricCard('Actual Output', result.actualOutput + ' Kg') +
+          metricCard('Variance', result.variance > 0 ? '+' + result.variance : result.variance + '%');
+        document.getElementById('pd-successNote').textContent = '';
+      } else {
+        metrics.innerHTML =
+          metricCard('Batch No', result.batchNo) +
+          metricCard('Product', result.productName);
+        document.getElementById('pd-successNote').textContent =
+          'Next, use Cutting/Ladoo Making to record cutting wastage and send this batch to the MAP team.';
+      }
+      showPaneInTab('pd', 3);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .markProductionDone(prod.sheetType, prod.row, actual, batchDate, peopleEmployed);
+}
+
+// ═══════════════════════════════════════════════════════════
+// CUTTING / LADOO MAKING
+// ═══════════════════════════════════════════════════════════
+function onClBatchChange() {
+  const sel = document.getElementById('cl-batchSelect');
+  const btn = document.getElementById('cl-step1Btn');
+  const info = document.getElementById('cl-selectedInfo');
+
+  if (!sel.value) { btn.disabled = true; info.innerHTML = ''; return; }
+
+  const batch = JSON.parse(sel.value);
+  state.cl.selectedBatch = batch;
+  btn.disabled = false;
+  info.innerHTML = batch.batchNo + ' &bull; ' + batch.productName;
+}
+
+function clGoToStep2() {
+  if (!state.cl.selectedBatch) return;
+  const batch = state.cl.selectedBatch;
+
+  document.getElementById('cl-batchDisplay').textContent = batch.batchNo + ' — ' + batch.productName;
+  document.getElementById('cl-cuttingWastage').value = '';
+  document.getElementById('cl-peopleEmployed').value = '';
+
+  showPaneInTab('cl', 2);
+}
+
+function clGoToStep1() {
+  showPaneInTab('cl', 1);
+}
+
+function submitCuttingWastageForm() {
+  const cutting = parseFloat(document.getElementById('cl-cuttingWastage').value);
+  const peopleEmployed = parseInt(document.getElementById('cl-peopleEmployed').value) || 0;
+
+  if (isNaN(cutting) || cutting < 0) { alert('Cutting Wastage is required and must be >= 0.'); return; }
+
+  showSpinner('Sending to MAP team…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) { showErrorAlert(result.error || 'Submission failed.'); return; }
+
+      const metrics = document.getElementById('cl-successMetrics');
+      metrics.innerHTML =
+        metricCard('Batch No', result.batchNo) +
+        metricCard('Product', result.productName) +
+        metricCard('Cutting Wastage', result.cuttingWastage + ' Kg');
+      showPaneInTab('cl', 3);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .submitCuttingWastage(state.cl.selectedBatch.row, cutting, peopleEmployed);
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAP TEAM
+// ═══════════════════════════════════════════════════════════
+function onMapBatchChange() {
+  const sel = document.getElementById('map-batchSelect');
+  const btn = document.getElementById('map-step1Btn');
+  const info = document.getElementById('map-selectedInfo');
+
+  if (!sel.value) { state.map.selectedBatch = null; btn.disabled = true; info.innerHTML = ''; return; }
+
+  const batch = JSON.parse(sel.value);
+  state.map.selectedBatch = batch;
+  btn.disabled = false;
+  info.innerHTML = batch.batchNo + ' &bull; ' + batch.productName;
+}
+
+function mapGoToStep2() {
+  if (!state.map.selectedBatch) return;
+  const batch = state.map.selectedBatch;
+
+  document.getElementById('map-batchDisplay').textContent = batch.batchNo + ' — ' + batch.productName;
+  document.getElementById('map-traysPacked').value = '';
+  document.getElementById('map-peopleEmployed').value = '';
+
+  showPaneInTab('map', 2);
+}
+
+function mapGoToStep1() {
+  showPaneInTab('map', 1);
+}
+
+function submitMapStage() {
+  const batch = state.map.selectedBatch;
+  const traysPacked = parseInt(document.getElementById('map-traysPacked').value);
+  const peopleEmployed = parseInt(document.getElementById('map-peopleEmployed').value) || 0;
+  if (!traysPacked || traysPacked <= 0) { alert('Enter a valid MAP Trays Packed.'); return; }
+
+  showSpinner('Completing batch…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) { showErrorAlert(result.error || 'Submission failed.'); return; }
+
+      const metrics = document.getElementById('map-successMetrics');
+      metrics.innerHTML =
+        metricCard('Batch No', result.batchNo) +
+        metricCard('Product', result.productName) +
+        metricCard('Final Output', result.finalOutput + ' Kg') +
+        metricCard('Packed FG Cost', '₹' + result.packedFGCost) +
+        metricCard('Yield %', result.yieldPct + '%');
+      showPaneInTab('map', 3);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .submitCompletePackaging(batch.row, traysPacked, peopleEmployed);
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXTRA MATERIAL
+// ═══════════════════════════════════════════════════════════
+function onEmBatchChange() {
+  const sel = document.getElementById('em-batchSelect');
+  state.em.selectedBatch = sel.value ? JSON.parse(sel.value) : null;
+}
+
+function submitExtraMaterial() {
+  const batch = state.em.selectedBatch;
+  if (!batch) { alert('Please select a batch.'); return; }
+
+  const lineEls = document.querySelectorAll('#em-lines .em-line');
+  const lines = [];
+  for (let i = 0; i < lineEls.length; i++) {
+    const rmName = lineEls[i].querySelector('.em-rm').value;
+    const qtyRaw = lineEls[i].querySelector('.em-qty').value;
+    const qty = parseFloat(qtyRaw);
+    const reason = lineEls[i].querySelector('.em-reason').value.trim();
+
+    // Silently skip a completely empty line (e.g. a spare row left blank).
+    if (!rmName && !qtyRaw && !reason) continue;
+
+    const lineLabel = 'Material ' + (i + 1) + (rmName ? ' (' + rmName + ')' : '');
+    if (!rmName) { alert(lineLabel + ': please select an RM ingredient.'); return; }
+    if (!qty || qty <= 0) { alert(lineLabel + ': enter a valid Qty (> 0).'); return; }
+    if (!reason) { alert(lineLabel + ': please state a reason.'); return; }
+    lines.push({ rmName: rmName, qty: qty, reason: reason });
+  }
+
+  if (!lines.length) { alert('Add at least one material line.'); return; }
+
+  showSpinner('Submitting request…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) { showErrorAlert(result.error || 'Submission failed.'); return; }
+
+      state.em.requestId = result.requestId;
+      const metrics = document.getElementById('em-successMetrics');
+      metrics.innerHTML =
+        metricCard('Product', result.productName) +
+        metricCard('Materials', result.lineCount) +
+        metricCard('Est. Total Cost', '₹' + result.totalCost.toFixed(2));
+
+      const btn = document.getElementById('em-sendRequestBtn');
+      const status = document.getElementById('em-sendRequestStatus');
+      btn.disabled = false;
+      btn.textContent = '📧 Send Request to Store';
+      status.className = 'form-text mt-2 text-muted';
+      status.textContent = 'Logged in Extra Material Requests (Request ID: ' + result.requestId + ').';
+
+      showPaneInTab('em', 2);
+    })
+    .withFailureHandler(function(err) { hideSpinner(); handleError(err); })
+    .submitExtraMaterialRequests(batch.row, lines);
+}
+
+function sendExtraMaterialEmailFromUI() {
+  const btn = document.getElementById('em-sendRequestBtn');
+  const status = document.getElementById('em-sendRequestStatus');
+  btn.disabled = true;
+  showSpinner('Sending request…');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      hideSpinner();
+      if (!result.success) {
+        btn.disabled = false;
+        status.className = 'form-text mt-2 text-danger';
+        status.textContent = 'Failed: ' + (result.error || 'unknown error');
+        return;
+      }
+      btn.textContent = '✓ Request Sent';
+      status.className = 'form-text mt-2 text-success';
+      status.textContent = 'Emailed the store. Request ID: ' + result.requestId;
+    })
+    .withFailureHandler(function(err) { hideSpinner(); btn.disabled = false; handleError(err); })
+    .sendExtraMaterialRequestEmail(state.em.requestId);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function loadDashboard() {
+  const fromInput = document.getElementById('dash-fromDate');
+  const toInput = document.getElementById('dash-toDate');
+
+  if (!fromInput.value || !toInput.value) {
+    const now = new Date();
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (!fromInput.value) fromInput.value = firstOfMonth.toISOString().slice(0, 10);
+    if (!toInput.value) toInput.value = now.toISOString().slice(0, 10);
+  }
+
+  setDashboardLoading();
+
+  google.script.run
+    .withSuccessHandler(renderDashboard)
+    .withFailureHandler(handleError)
+    .getDashboardData(fromInput.value, toInput.value);
+}
+
+function setDashboardLoading() {
+  ['dash-sfgTable', 'dash-fgTable', 'dash-reworkTable', 'dash-wipProductionTable', 'dash-wipCuttingTable', 'dash-wipMapTable'].forEach(function(id) {
+    const table = document.getElementById(id);
+    const cols = table.querySelectorAll('thead tr:last-child th').length;
+    table.querySelector('tbody').innerHTML =
+      '<tr><td colspan="' + cols + '" class="text-center text-muted py-3">Loading…</td></tr>';
+  });
+}
+
+function renderDashboardTable(tableId, rows, rowFn, emptyMsg) {
+  const table = document.getElementById(tableId);
+  const cols = table.querySelectorAll('thead tr:last-child th').length;
+  const tbody = table.querySelector('tbody');
+  if (!rows || rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="' + cols + '" class="text-center text-muted py-3">' + emptyMsg + '</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(rowFn).join('');
+}
+
+function dashYieldBadge(yieldPct) {
+  const cls = (yieldPct < 0.9 || yieldPct > 1.1) ? 'bad' : 'good';
+  return '<span class="dash-yield-badge ' + cls + '">' + (yieldPct * 100).toFixed(1) + '%</span>';
+}
+
+function dashAgeRowClass(days, warnAt, dangerAt) {
+  if (days === null || days === undefined) return '';
+  if (days > dangerAt) return 'table-danger';
+  if (days > warnAt) return 'table-warning';
+  return '';
+}
+
+function dashFmt(n) {
+  return (n === null || n === undefined) ? '—' : n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function dashCurrency(n) {
+  return (n === null || n === undefined) ? '—' : '₹' + dashFmt(n);
+}
+
+function renderDashboard(data) {
+  renderDashboardTable('dash-sfgTable', data.sfg, function(r) {
+    return '<tr>' +
+      '<td>' + r.date + '</td><td>' + escHtml(r.batchNo) + '</td><td class="product-cell">' + escHtml(r.productName) + '</td>' +
+      '<td class="num">' + dashFmt(r.expectedOutput) + '</td><td class="num">' + dashFmt(r.actualOutput) + '</td>' +
+      '<td class="num">' + dashYieldBadge(r.yieldPct) + '</td>' +
+      '<td class="num">' + dashCurrency(r.costPerKg) + '</td><td class="num">' + dashCurrency(r.totalCost) + '</td>' +
+      '<td class="num">' + dashFmt(r.peopleEmployed) + '</td>' +
+      '<td class="num">' + dashFmt(r.balance) + '</td>' +
+    '</tr>';
+  }, 'No SFG production in this period.');
+
+  renderDashboardTable('dash-fgTable', data.fg, function(r) {
+    return '<tr>' +
+      '<td>' + r.date + '</td><td>' + escHtml(r.batchNo) + '</td><td class="product-cell">' + escHtml(r.productName) + '</td>' +
+      '<td class="num">' + dashCurrency(r.rmCost) + '</td><td class="num">' + dashCurrency(r.sfgCost) + '</td>' +
+      '<td class="num">' + dashCurrency(r.reworkCost) + '</td>' +
+      '<td class="num">' + dashCurrency(r.totalCost) + '</td><td class="num">' + dashCurrency(r.costPerKg) + '</td>' +
+      '<td class="num">' + dashCurrency(r.extraMaterialCost) + '</td>' +
+      '<td class="num">' + dashFmt(r.peopleEmployedProduction) + '</td><td class="num">' + dashFmt(r.cuttingWastage) + '</td>' +
+      '<td class="num">' + dashFmt(r.peopleEmployedCutting) + '</td>' +
+      '<td class="num">' + dashFmt(r.mapTraysPacked) + '</td><td class="num">' + dashFmt(r.finalOutput) + '</td>' +
+      '<td class="num">' + dashFmt(r.peopleEmployedMap) + '</td>' +
+      '<td class="num">' + dashCurrency(r.packedFGCost) + '</td>' +
+      '<td class="num">' + dashYieldBadge(r.yieldPct) + '</td>' +
+    '</tr>';
+  }, 'No completed FG production in this period.');
+
+  renderDashboardTable('dash-reworkTable', data.rework, function(r) {
+    return '<tr class="' + dashAgeRowClass(r.daysSince, 14, 30) + '">' +
+      '<td class="product-cell">' + escHtml(r.productName) + '</td><td class="num">' + dashFmt(r.balance) + '</td>' +
+      '<td>' + r.lastMovement + '</td><td class="num">' + (r.daysSince === null ? '—' : r.daysSince) + '</td>' +
+    '</tr>';
+  }, 'No rework currently on floor.');
+
+  renderDashboardTable('dash-wipProductionTable', data.wipProduction, function(r) {
+    return '<tr class="' + dashAgeRowClass(r.daysOpen, 2, 5) + '">' +
+      '<td><span class="badge ' + (r.type === 'SFG' ? 'badge-sfg' : 'badge-fg') + '">' + r.type + '</span></td>' +
+      '<td>' + r.date + '</td><td class="product-cell">' + escHtml(r.productName) + '</td>' +
+      '<td class="num">' + dashFmt(r.expectedOutput) + '</td><td class="num">' + (r.daysOpen === null ? '—' : r.daysOpen) + '</td>' +
+    '</tr>';
+  }, 'Nothing awaiting production.');
+
+  renderDashboardTable('dash-wipCuttingTable', data.wipCutting, function(r) {
+    return '<tr class="' + dashAgeRowClass(r.daysOpen, 2, 5) + '">' +
+      '<td>' + escHtml(r.batchNo) + '</td><td class="product-cell">' + escHtml(r.productName) + '</td>' +
+      '<td class="num">' + (r.daysOpen === null ? '—' : r.daysOpen) + '</td>' +
+    '</tr>';
+  }, 'Nothing awaiting cutting.');
+
+  renderDashboardTable('dash-wipMapTable', data.wipMap, function(r) {
+    return '<tr class="' + dashAgeRowClass(r.daysOpen, 2, 5) + '">' +
+      '<td>' + escHtml(r.batchNo) + '</td><td class="product-cell">' + escHtml(r.productName) + '</td>' +
+      '<td class="num">' + dashFmt(r.cuttingWastage) + '</td>' +
+      '<td class="num">' + (r.daysOpen === null ? '—' : r.daysOpen) + '</td>' +
+    '</tr>';
+  }, 'Nothing at MAP right now.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function showSpinner(text) {
+  document.getElementById('spinnerText').textContent = text || 'Processing…';
+  document.getElementById('spinnerOverlay').classList.add('active');
+}
+
+function hideSpinner() {
+  document.getElementById('spinnerOverlay').classList.remove('active');
+}
+
+function handleError(err) {
+  hideSpinner();
+  alert('Error: ' + (err.message || err));
+}
+
+function showErrorAlert(msg) {
+  alert('⚠️ ' + msg);
+}
+
+/**
+ * Shows SFG stock shortage details in an alert.
+ */
+function showStockError(stockError, context) {
+  let msg = '❌ Insufficient SFG Stock (' + context + ')\n\n';
+  (stockError.shortfalls || []).forEach(function(s) {
+    msg += '• ' + s.name + '\n';
+    msg += '  Required : ' + s.required.toFixed(2) + ' Kg\n';
+    msg += '  Available: ' + s.available.toFixed(2) + ' Kg\n';
+    msg += '  Short by : ' + s.shortBy.toFixed(2) + ' Kg\n\n';
+  });
+  msg += '📊 Max possible FG output from available stock: ' + stockError.maxPossibleOutput + ' Kg';
+  alert(msg);
+}
+
+function metricCard(label, value) {
+  return '<div class="col-6"><div class="result-metric">' +
+    '<div class="label">' + escHtml(label) + '</div>' +
+    '<div class="value">' + escHtml(String(value)) + '</div>' +
+    '</div></div>';
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+</script>
+</body>
+</html>

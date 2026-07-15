@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aditya Khare — Finance · Equity Research · Analytics</title>
+<meta name="description" content="Aditya Khare — MBA Finance (Maryland Smith), equity research analyst at the Mayer Fund, FP&A leader, and builder of financial automation tools.">
+<style>
+  :root{
+    --bg:#0d1321;
+    --bg-soft:#161d30;
+    --card:#1a2238;
+    --card-hover:#202a45;
+    --ink:#e8eaf2;
+    --ink-dim:#9aa3bd;
+    --accent:#d4a94e;
+    --accent-soft:rgba(212,169,78,.12);
+    --green:#4cc38a;
+    --amber:#e2b74e;
+    --line:rgba(255,255,255,.08);
+    --max:1080px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;
+  }
+  .serif{font-family:Georgia,"Times New Roman",serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* NAV */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(13,19,33,.85);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .nav-name{font-weight:700;letter-spacing:.5px;color:var(--ink)}
+  .nav-name span{color:var(--accent)}
+  .nav-links{display:flex;gap:22px;font-size:.9rem}
+  .nav-links a{color:var(--ink-dim)}
+  .nav-links a:hover{color:var(--ink);text-decoration:none}
+
+  /* HERO */
+  header{padding:90px 0 70px;background:radial-gradient(1200px 500px at 70% -10%,rgba(212,169,78,.08),transparent)}
+  .eyebrow{color:var(--accent);font-size:.85rem;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:18px}
+  h1{font-size:clamp(2.4rem,6vw,3.8rem);line-height:1.12;font-weight:700;margin-bottom:22px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .hero-sub{font-size:1.15rem;color:var(--ink-dim);max-width:640px;margin-bottom:34px}
+  .hero-cta{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{
+    display:inline-block;padding:12px 26px;border-radius:8px;font-weight:600;font-size:.95rem;
+    transition:transform .15s ease,background .15s ease;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-2px)}
+  .btn-primary{background:var(--accent);color:#0d1321}
+  .btn-primary:hover{background:#e0b95f}
+  .btn-ghost{border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .hero-stats{display:flex;gap:44px;margin-top:56px;flex-wrap:wrap}
+  .stat .num{font-size:1.7rem;font-weight:700;color:var(--ink)}
+  .stat .lbl{font-size:.82rem;color:var(--ink-dim);letter-spacing:.4px}
+
+  /* SECTIONS */
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  .sec-eyebrow{color:var(--accent);font-size:.8rem;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px}
+  h2{font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:14px}
+  .sec-sub{color:var(--ink-dim);max-width:680px;margin-bottom:42px}
+
+  /* EQUITY RESEARCH CARDS */
+  .er-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+  .er-card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px;
+    display:flex;flex-direction:column;transition:transform .15s ease,background .15s ease;
+  }
+  .er-card:hover{transform:translateY(-3px);background:var(--card-hover)}
+  .er-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  .ticker{font-size:1.45rem;font-weight:800;letter-spacing:.5px}
+  .company{color:var(--ink-dim);font-size:.9rem;margin-bottom:14px}
+  .rating{font-size:.72rem;font-weight:700;letter-spacing:1px;padding:5px 12px;border-radius:99px}
+  .rating.buy{background:rgba(76,195,138,.15);color:var(--green)}
+  .rating.hold{background:rgba(226,183,78,.13);color:var(--amber)}
+  .pt-row{display:flex;gap:26px;margin:6px 0 16px}
+  .pt .v{font-size:1.15rem;font-weight:700}
+  .pt .k{font-size:.75rem;color:var(--ink-dim);letter-spacing:.5px;text-transform:uppercase}
+  .thesis{font-size:.92rem;color:var(--ink-dim);flex-grow:1;margin-bottom:20px}
+  .er-links{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{
+    font-size:.8rem;font-weight:600;padding:8px 14px;border-radius:8px;
+    border:1px solid var(--line);color:var(--ink);
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+  .fund-note{
+    margin-top:34px;padding:20px 24px;background:var(--accent-soft);
+    border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+    font-size:.92rem;color:var(--ink-dim);
+  }
+  .fund-note strong{color:var(--ink)}
+
+  /* EXPERIENCE */
+  .xp{border-left:2px solid var(--line);margin-left:8px;padding-left:34px;position:relative}
+  .xp-item{position:relative;padding-bottom:42px}
+  .xp-item:last-child{padding-bottom:0}
+  .xp-item::before{
+    content:"";position:absolute;left:-40px;top:8px;width:10px;height:10px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);
+  }
+  .xp-role{font-size:1.12rem;font-weight:700}
+  .xp-org{color:var(--accent);font-weight:600}
+  .xp-meta{font-size:.85rem;color:var(--ink-dim);margin-bottom:10px}
+  .xp ul{margin-left:18px;color:var(--ink-dim);font-size:.94rem}
+  .xp li{margin-bottom:6px}
+  .xp li strong{color:var(--ink)}
+
+  /* TECH */
+  .tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+  .tech-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px;transition:transform .15s ease}
+  .tech-card:hover{transform:translateY(-3px)}
+  .tech-icon{font-size:1.6rem;margin-bottom:14px}
+  .tech-card h3{font-size:1.08rem;margin-bottom:10px}
+  .tech-card p{font-size:.92rem;color:var(--ink-dim)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .tag{font-size:.72rem;padding:4px 10px;border-radius:99px;background:var(--bg-soft);color:var(--ink-dim);border:1px solid var(--line)}
+
+  /* SKILLS */
+  .skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+  .skill-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .skill-col h3{font-size:1rem;color:var(--accent);margin-bottom:14px;letter-spacing:.5px}
+  .skill-col .tags{margin-top:0}
+
+  /* EDUCATION */
+  .edu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+  .edu-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .edu-card h3{font-size:1.05rem}
+  .edu-card .deg{color:var(--accent);font-size:.92rem;font-weight:600;margin-bottom:8px}
+  .edu-card p{font-size:.9rem;color:var(--ink-dim)}
+
+  /* CONTACT */
+  .contact-box{text-align:center;padding:20px 0}
+  .contact-box h2{margin-bottom:10px}
+  .contact-links{display:flex;gap:16px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+
+  footer{border-top:1px solid var(--line);padding:28px 0;text-align:center;font-size:.82rem;color:var(--ink-dim)}
+
+  @media(max-width:640px){
+    .nav-links{display:none}
+    .hero-stats{gap:28px}
+    header{padding:60px 0 50px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="nav-name">ADITYA <span>KHARE</span></div>
+    <div class="nav-links">
+      <a href="#experience">Business Finance</a>
+      <a href="#research">Equity Research</a>
+      <a href="#tech">Tech &amp; Automation</a>
+      <a href="#skills">Skills</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">MBA Finance · Maryland Smith &nbsp;|&nbsp; B.Tech · IIT Varanasi</div>
+    <h1 class="serif">Finance leader who<br>builds <em>models</em> — and the<br><em>tools</em> that power them.</h1>
+    <p class="hero-sub">
+      Two equal engines: seven years of <strong>strategic finance &amp; FP&amp;A</strong> — from Google to
+      $350M+ ARR startups — and <strong>buy-side equity research</strong> at the Mayer Fund, managing a
+      ~$10M real-money portfolio. Python, SQL, and automation as force multipliers across both.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#experience">Business Finance</a>
+      <a class="btn btn-primary" href="#research">Equity Research</a>
+      <a class="btn btn-ghost" href="assets/Aditya_Khare_Finance_Resume.pdf" target="_blank">Resume — Finance</a>
+      <a class="btn btn-ghost" href="assets/Aditya_Khare_Equity_Research_Resume.pdf" target="_blank">Resume — Equity Research</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="num">7+ yrs</div><div class="lbl">FP&amp;A · Strategy · Product</div></div>
+      <div class="stat"><div class="num">$2.3B+</div><div class="lbl">Revenue opportunity sized at Google</div></div>
+      <div class="stat"><div class="num">~$10M</div><div class="lbl">Real-money portfolio managed</div></div>
+      <div class="stat"><div class="num">+40bps</div><div class="lbl">vs. S&amp;P 500</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="tracks" style="padding:56px 0">
+  <div class="wrap">
+    <div class="er-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="er-card">
+        <div class="tech-icon">💼</div>
+        <div class="ticker" style="font-size:1.2rem">Business Finance &amp; Strategy</div>
+        <p class="thesis" style="margin-top:10px">FP&amp;A and strategic finance at Google, ShopUp, and Udaan — budgeting &amp; forecasting, unit economics, capital allocation, and Series C diligence at scale.</p>
+        <div class="er-links"><a class="chip" href="#experience">Explore track →</a></div>
+      </div>
+      <div class="er-card">
+        <div class="tech-icon">📈</div>
+        <div class="ticker" style="font-size:1.2rem">Equity Research</div>
+        <p class="thesis" style="margin-top:10px">Buy-side coverage at the Mayer Fund — 7-year FCFE valuation, earnings-quality analysis, and live buy/hold decisions on a ~$10M real-money book.</p>
+        <div class="er-links"><a class="chip" href="#research">Explore track →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="wrap">
+    <div class="sec-eyebrow">Strategic Finance · FP&amp;A · Corporate Finance</div>
+    <h2 class="serif">Business Finance</h2>
+    <p class="sec-sub">Seven years of owning P&amp;Ls, budgets, and board-level decisions — across a $76B Big Tech portfolio, two hyper-growth B2B marketplaces, and a creator-economy product.</p>
+
+    <div class="xp">
+      <div class="xp-item">
+        <div class="xp-role">FP&amp;A Intern — <span class="xp-org">Google</span> (Global Business Organization)</div>
+        <div class="xp-meta">Mountain View, CA · May 2025 – Aug 2025</div>
+        <ul>
+          <li>Led U.S. large-customer risk &amp; opportunity analysis across a <strong>$76B Ads portfolio</strong>; built a segmentation framework to identify divesting clients and realign sales focus.</li>
+          <li>Quantified <strong>$2.3B+ in untapped revenue</strong> across $19B of annual Ads spend; presented resource-allocation models to cross-functional VPs to secure 2026 growth targets.</li>
+        </ul>
+      </div>
+      <div class="xp-item">
+        <div class="xp-role">Finance Manager — <span class="xp-org">ShopUp</span></div>
+        <div class="xp-meta">Dhaka, Bangladesh · Jun 2023 – Jun 2024 · B2B e-commerce, $350M+ ARR</div>
+        <ul>
+          <li>Directed strategic finance &amp; FP&amp;A for Essentials &amp; FMCG businesses, driving <strong>~12% monthly revenue growth</strong> through unit-economics-led prioritization.</li>
+          <li>Central SPOC for <strong>Series C due diligence</strong> across Treasury, Product, Controllership, and CXOs; cut diligence turnaround by 15%.</li>
+          <li>Rebuilt seller commission economics, improving unit economics by <strong>10%</strong> while maintaining growth momentum.</li>
+        </ul>
+      </div>
+      <div class="xp-item">
+        <div class="xp-role">Associate Product Manager — <span class="xp-org">SuperShare</span></div>
+        <div class="xp-meta">Bangalore, India · Feb 2022 – May 2023</div>
+        <ul>
+          <li>Owned the product lifecycle for SuperLinks, scaling adoption from scratch to <strong>100+ creators</strong>.</li>
+          <li>Launched a mobile-optimized first-time user experience: <strong>+10% activations, +12% MAU, +10% retention</strong>.</li>
+        </ul>
+      </div>
+      <div class="xp-item">
+        <div class="xp-role">Manager, FP&amp;A — <span class="xp-org">Udaan.com</span></div>
+        <div class="xp-meta">Bangalore, India · Feb 2020 – Feb 2022 · India's largest B2B e-commerce platform</div>
+        <ul>
+          <li>Led a <strong>5-member FP&amp;A team</strong> owning planning &amp; performance for a $215M ARR FMCG category.</li>
+          <li>Built an <strong>Auto-Replenishment System</strong> cutting over-stocking by 8%; deployed an inventory-led financial ERP improving finance-ops efficiency ~50%.</li>
+          <li>Pioneered a <strong>Python (pandas) procurement pricing model</strong> delivering a 20% margin improvement.</li>
+        </ul>
+      </div>
+      <div class="xp-item">
+        <div class="xp-role">Earlier — <span class="xp-org">OYO (Weddingz.in)</span> · <span class="xp-org">Capgemini</span></div>
+        <div class="xp-meta">Business Analyst (2019–20) · Associate Consultant (2018–19)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap">
+    <div class="sec-eyebrow">Mayer Fund · University of Maryland</div>
+    <h2 class="serif">Equity Research Coverage</h2>
+    <p class="sec-sub">
+      Selected from a cohort of 75+ MBA candidates to manage a ~$10M real-money portfolio.
+      Initiated coverage in Communication Services with 7-year forward-looking FCFE models,
+      full pitch reports, and sector &amp; macro tracking. Portfolio outperformed the S&amp;P 500 by 40bps.
+    </p>
+
+    <div class="er-grid">
+      <div class="er-card">
+        <div class="er-head"><div class="ticker">CMCSA</div><span class="rating buy">BUY</span></div>
+        <div class="company">Comcast Corporation</div>
+        <div class="pt-row">
+          <div class="pt"><div class="v">$37.60</div><div class="k">Price Target</div></div>
+          <div class="pt"><div class="v">Sep 2025</div><div class="k">Initiated</div></div>
+        </div>
+        <p class="thesis">Connectivity at scale — two-engine model of Connectivity &amp; Platforms plus Content &amp; Experiences; business-services runway and DOCSIS 4.0 network advantage drive diversified cash generation.</p>
+        <div class="er-links">
+          <a class="chip" href="assets/CMCSA.xlsx">📊 Download FCFE Model</a>
+        </div>
+      </div>
+
+      <div class="er-card">
+        <div class="er-head"><div class="ticker">SPOT</div><span class="rating hold">HOLD</span></div>
+        <div class="company">Spotify Technology S.A.</div>
+        <div class="pt-row">
+          <div class="pt"><div class="v">$342.36</div><div class="k">Price Target</div></div>
+          <div class="pt"><div class="v">Oct 2025</div><div class="k">Initiated</div></div>
+        </div>
+        <p class="thesis">Leader in global audio — dual-engine monetization across 273M Premium subs and 433M ad-supported MAUs; margin expansion from price optimization and podcast/audiobook mix.</p>
+        <div class="er-links">
+          <a class="chip" href="assets/SPOT.xlsx">📊 Download FCFE Model</a>
+        </div>
+      </div>
+
+      <div class="er-card">
+        <div class="er-head"><div class="ticker">META</div><span class="rating hold">HOLD</span></div>
+        <div class="company">Meta Platforms Inc.</div>
+        <div class="pt-row">
+          <div class="pt"><div class="v">$555.71</div><div class="k">Price Target</div></div>
+          <div class="pt"><div class="v">Feb 2026</div><div class="k">Initiated</div></div>
+        </div>
+        <p class="thesis">Building the future of human connection — 3.5B daily actives and ARPP stabilization (+18% Y/Y), weighed against an aggressive AI CapEx cycle. 12-month upside case of $609.48.</p>
+        <div class="er-links">
+          <a class="chip" href="assets/META_V3.xlsx">📊 Download FCFE Model</a>
+        </div>
+      </div>
+
+      <div class="er-card">
+        <div class="er-head"><div class="ticker">NFLX</div><span class="rating hold">HOLD</span></div>
+        <div class="company">Netflix, Inc.</div>
+        <div class="pt-row">
+          <div class="pt"><div class="v">$100.93</div><div class="k">Price Target</div></div>
+          <div class="pt"><div class="v">Apr 2026</div><div class="k">Initiated</div></div>
+        </div>
+        <p class="thesis">From growth-at-all-costs to disciplined cash compounder — 325M paid members amortizing an ~$18B content budget; ad-tier economics improve operating margin durability.</p>
+        <div class="er-links">
+          <a class="chip" href="assets/NFLX V3.xlsx">📊 Download FCFE Model</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="fund-note">
+      <strong>Methodology:</strong> Each coverage initiation includes a 7-year forward FCFE model with
+      scenario &amp; sensitivity analysis, earnings-quality review, sector KPI tracking, and macro overlay —
+      presented to and debated by the full fund before capital deployment.
+      Full pitch reports available on request — <a href="mailto:adityakhare22@gmail.com">reach out</a>.
+    </div>
+  </div>
+</section>
+
+
+<section id="tech">
+  <div class="wrap">
+    <div class="sec-eyebrow">Builder Mode</div>
+    <h2 class="serif">Tech &amp; Automation</h2>
+    <p class="sec-sub">Finance runs on tools. I build the ones I need — end-to-end trackers, pipelines, and models that remove manual work from the loop.</p>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon">🏭</div>
+        <h3>FMCG Production &amp; Costing Tracker</h3>
+        <p>End-to-end production management web app for an FMCG brand, live in production — batch-wise production logs, RM issuance workflow with email approvals, rework ledger, automated finished-goods cost calculation, and live dashboards. Built as a Google Apps Script web app on top of Sheets. Full source published (sanitized).</p>
+        <div class="tags"><span class="tag">Google Apps Script</span><span class="tag">Web App</span><span class="tag">Cost Accounting</span><span class="tag">Workflow</span></div>
+        <div class="er-links" style="margin-top:16px">
+          <a class="chip" href="https://github.com/aditya42all/aditya42all.github.io/tree/main/assets/production-tracker" target="_blank">💻 Browse Source</a>
+          <a class="chip" href="https://github.com/aditya42all/aditya42all.github.io/blob/main/assets/production-tracker/Process_Guide.md" target="_blank">📖 Process Guide</a>
+          <a class="chip" href="https://github.com/aditya42all/aditya42all.github.io/blob/main/assets/production-tracker/FG_Cost_Calculation_Guide.md" target="_blank">🧮 Costing Methodology</a>
+        </div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🔄</div>
+        <h3>Daily Sales Data Pipeline</h3>
+        <p>Automated D-1 sales sync pulling daily seller data from a quick-commerce platform into reporting sheets — scheduled, hands-off, and audit-friendly.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">Automation</span><span class="tag">ETL</span></div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">💸</div>
+        <h3>Payment Approval Workflow</h3>
+        <p>Form-driven payment approval routing with rule-based approver assignment and status tracking — replacing email chains with a structured, logged workflow.</p>
+        <div class="tags"><span class="tag">Apps Script</span><span class="tag">Workflow</span><span class="tag">Controls</span></div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🐍</div>
+        <h3>Procurement Pricing Model</h3>
+        <p>Python/pandas pricing engine for goods procurement at Udaan — codified pricing logic across a high-volume FMCG category, delivering a 20% margin improvement.</p>
+        <div class="tags"><span class="tag">Python</span><span class="tag">pandas</span><span class="tag">Pricing</span></div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">📦</div>
+        <h3>Auto-Replenishment System</h3>
+        <p>Inventory replenishment logic that cut over-stocking by 8% and tightened working-capital control across a large logistics footprint.</p>
+        <div class="tags"><span class="tag">Inventory</span><span class="tag">Working Capital</span><span class="tag">Automation</span></div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">📊</div>
+        <h3>Leadership Reporting Stack</h3>
+        <p>Standardized financial models and dashboards institutionalized as recurring leadership reporting — faster forecast reviews, less ad-hoc analysis.</p>
+        <div class="tags"><span class="tag">Tableau</span><span class="tag">Power BI</span><span class="tag">Looker Studio</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="sec-eyebrow">Toolkit</div>
+    <h2 class="serif">Skills</h2>
+    <div class="skills-grid" style="margin-top:34px">
+      <div class="skill-col">
+        <h3>EQUITY RESEARCH &amp; VALUATION</h3>
+        <div class="tags">
+          <span class="tag">FCFE / DCF Modeling</span><span class="tag">Three-Statement Modeling</span>
+          <span class="tag">Earnings Quality</span><span class="tag">Sensitivity &amp; Scenario Analysis</span>
+          <span class="tag">Sector KPIs</span><span class="tag">Financial Statement Analysis</span>
+        </div>
+      </div>
+      <div class="skill-col">
+        <h3>STRATEGIC FINANCE &amp; FP&amp;A</h3>
+        <div class="tags">
+          <span class="tag">Budgeting &amp; Forecasting</span><span class="tag">P&amp;L Management</span>
+          <span class="tag">Unit Economics</span><span class="tag">Capital Allocation</span>
+          <span class="tag">Due Diligence</span><span class="tag">KPI Design</span>
+        </div>
+      </div>
+      <div class="skill-col">
+        <h3>TECHNICAL &amp; ANALYTICAL</h3>
+        <div class="tags">
+          <span class="tag">SQL</span><span class="tag">Python</span><span class="tag">R</span>
+          <span class="tag">Excel (Advanced)</span><span class="tag">BigQuery</span>
+          <span class="tag">Tableau</span><span class="tag">Power BI</span><span class="tag">Looker Studio</span>
+          <span class="tag">Google Apps Script</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="education">
+  <div class="wrap">
+    <div class="sec-eyebrow">Academics</div>
+    <h2 class="serif">Education</h2>
+    <div class="edu-grid" style="margin-top:34px">
+      <div class="edu-card">
+        <h3>University of Maryland — Robert H. Smith School of Business</h3>
+        <div class="deg">MBA, Finance · GPA 3.9/4 · 2024–2026</div>
+        <p>Equity Research Analyst, Mayer Fund · Teaching Assistant for Financial Management &amp; Corporate Finance (MBA/EMBA)</p>
+      </div>
+      <div class="edu-card">
+        <h3>Indian Institute of Technology (BHU), Varanasi</h3>
+        <div class="deg">B.Tech, Metallurgical Engineering · 2014–2018</div>
+        <p>Engineering foundation that still shows up in how I structure models, pipelines, and processes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap contact-box">
+    <div class="sec-eyebrow">Get in Touch</div>
+    <h2 class="serif">Let's talk finance, markets, or tools.</h2>
+    <p class="sec-sub" style="margin:0 auto">Open to conversations in equity research, strategic finance, and FP&amp;A.</p>
+    <div class="contact-links">
+      <a class="btn btn-primary" href="mailto:adityakhare22@gmail.com">✉️ adityakhare22@gmail.com</a>
+      <a class="btn btn-ghost" href="https://www.linkedin.com/in/aditya-khare22" target="_blank">LinkedIn</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 2026 Aditya Khare · Mayer Fund reports are academic work products of the University of Maryland's student-managed fund and do not constitute investment advice.</div>
+</footer>
+
+</body>
+</html>
